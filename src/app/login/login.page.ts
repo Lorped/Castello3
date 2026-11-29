@@ -1,4 +1,6 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, ElementRef, inject, OnDestroy, OnInit, viewChild } from '@angular/core';
+import type { PluginListenerHandle } from '@capacitor/core';
+import { Keyboard } from '@capacitor/keyboard';
 import { UserService } from '../user.service';
 import { FormControl, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Status, User } from '../global';
@@ -39,12 +41,14 @@ import {
       IonToolbar,
     ]
 })
-export class LoginPage implements OnInit {
+export class LoginPage implements OnInit, OnDestroy {
   private readonly userservice = inject(UserService);
   private readonly user = inject(User);
   private readonly router = inject(Router);
   private readonly status = inject(Status);
   private readonly pushNotificationService = inject(PushNotificationService);
+  private readonly content = viewChild.required(IonContent, { read: ElementRef });
+  private keyboardListeners: Promise<PluginListenerHandle>[] = [];
 
   login = new FormGroup({  
     email: new FormControl('',[ Validators.required ]),
@@ -62,6 +66,33 @@ export class LoginPage implements OnInit {
       this.login.controls.checked.setValue(true); 
     }
 
+    this.keyboardListeners = [
+      Keyboard.addListener('keyboardWillShow', (info) =>
+        this.setKeyboardOffset(info.keyboardHeight),
+      ),
+      Keyboard.addListener('keyboardWillHide', () => this.setKeyboardOffset(0)),
+    ];
+  }
+
+  ngOnDestroy() {
+    this.keyboardListeners.forEach((listener) =>
+      listener.then((handle) => handle.remove()),
+    );
+  }
+
+  private setKeyboardOffset(height: number) {
+    const content = this.content().nativeElement as HTMLElement;
+    content.style.setProperty('--keyboard-offset', `${height}px`);
+
+    if (height > 0) {
+      setTimeout(() => {
+        const activeElement = document.activeElement as HTMLElement | null;
+        activeElement?.scrollIntoView({
+          block: 'center',
+          behavior: 'smooth',
+        });
+      }, 100);
+    }
   }
 
   doLogin(){

@@ -8,6 +8,18 @@ import { Status, User } from '../global';
 import { UserService } from '../user.service';
 import { PushNotificationService } from '../push-notification.service';
 
+const { removeKeyboardListener } = vi.hoisted(() => ({
+  removeKeyboardListener: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('@capacitor/keyboard', () => ({
+  Keyboard: {
+    addListener: vi.fn().mockImplementation(async () => ({
+      remove: removeKeyboardListener,
+    })),
+  },
+}));
+
 describe('LoginPage', () => {
   let component: LoginPage;
   let fixture: ComponentFixture<LoginPage>;
@@ -18,6 +30,7 @@ describe('LoginPage', () => {
   beforeEach(async () => {
     login.mockReset();
     registerPush.mockClear();
+    removeKeyboardListener.mockClear();
 
     await TestBed.configureTestingModule({
       imports: [LoginPage],
@@ -65,5 +78,12 @@ describe('LoginPage', () => {
 
     expect(registerPush).toHaveBeenCalledOnce();
     expect(registerPush).toHaveBeenCalledWith(42);
+  });
+
+  it('should remove keyboard listeners when destroyed', async () => {
+    component.ngOnDestroy();
+    await Promise.resolve();
+
+    expect(removeKeyboardListener).toHaveBeenCalledTimes(2);
   });
 });
