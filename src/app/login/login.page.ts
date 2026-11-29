@@ -1,19 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { UserService } from '../user.service';
 import { FormControl, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Status, User } from '../global';
 import { Router } from '@angular/router';
-
-import { CapacitorConfig } from '@capacitor/cli';
-// import { FCM } from "@capacitor-community/fcm";
-
-import {
-  ActionPerformed,
-  PushNotificationSchema,
-  PushNotifications,
-  Token,
-} from '@capacitor/push-notifications';
-import { HttpClient } from '@angular/common/http';
+import { PushNotificationService } from '../push-notification.service';
 import {
   IonButton,
   IonCheckbox,
@@ -50,22 +40,20 @@ import {
     ]
 })
 export class LoginPage implements OnInit {
-      
+  private readonly userservice = inject(UserService);
+  private readonly user = inject(User);
+  private readonly router = inject(Router);
+  private readonly status = inject(Status);
+  private readonly pushNotificationService = inject(PushNotificationService);
 
   login = new FormGroup({  
     email: new FormControl('',[ Validators.required ]),
     password: new FormControl('',[ Validators.required ]),
     checked: new FormControl(false),
   });
-
-
-    
-
-  constructor(public userservice: UserService, private user: User, public router: Router, public status: Status, public http: HttpClient) { }
-
   ngOnInit() {
-    var ee = window.localStorage.getItem( "castellouserid" ) ! ;
-    var pp = window.localStorage.getItem( "castellopassword" ) ! ;
+    const ee = window.localStorage.getItem( "castellouserid" ) ! ;
+    const pp = window.localStorage.getItem( "castellopassword" ) ! ;
     this.login.controls.email.setValue(ee);
     this.login.controls.password.setValue(pp);
     //console.log(ee);
@@ -124,88 +112,11 @@ export class LoginPage implements OnInit {
 
 
 
-        // Request permission to use push notifications
-    
-        PushNotifications.requestPermissions().then(result => {
-          if (result.receive === 'granted') {
-            // Register with Apple / Google to receive push via APNS/FCM
-            PushNotifications.register();
-          } else {
-            // Show some error
-          }
-        });
-
-        PushNotifications.createChannel(
-          {
-            name: 'Castello Channel',
-            id: 'PushPluginChannel',
-            description: 'Castello Channel',
-            importance: 5,
-            sound: 'notturna_sound'
-          }
-        );
-
-        const config: CapacitorConfig = {
-          plugins: {
-            PushNotifications: {
-              presentationOptions: ["badge", "sound", "alert"],
-            },
-          },
-        };
-
-
-        PushNotifications.addListener('registration', (token: Token) => {
-          //alert('Push registration success, token: ' + token.value);
-          let updateurl = 'https://www.roma-by-night.it/Castello/wsPHPapp/updateid.php?userid='+ this.user.IDutente+'&id='+token.value;
-			    this.http.get(updateurl).subscribe(res =>  {
-            // updated
-            //alert('Device registered '+token.value);
-			    });
-
-        });
-
-        PushNotifications.addListener('registrationError', (error: any) => {
-          alert('Error on registration: ' + JSON.stringify(error));
-        });
-
-        PushNotifications.addListener(
-          'pushNotificationReceived',
-          (notification: PushNotificationSchema) => {
-            //alert('Push received: ' + JSON.stringify(notification));
-          },
-        );
-
-        PushNotifications.addListener(
-          'pushNotificationActionPerformed',
-          (notification: ActionPerformed) => {
-            //alert('Push action performed: ' + JSON.stringify(notification));
-          },
-        );
-
-        /****
-    
-        FCM.subscribeTo({ topic: 'user' })
-        .then(r => console.log(`subscribed to topic: user `))
-        .catch(err => console.log(err));
-
-        this.http.get('https://www.roma-by-night.it/Notturna2/wsPHP/getregistra.php' ).subscribe( (data:any) => {
-          this.listaclan = data.clan;
-
-          this.listaclan.forEach(element => {
-            if ( element.idclan != Number(this.user.fulldata.idclan)){
-              FCM.unsubscribeFrom({ topic: element.nomeclan });
-              //console.log(`unsubscribed from topic: `, element.nomeclan);
-            }
+        void this.pushNotificationService
+          .register(this.user.IDutente)
+          .catch((error: unknown) => {
+            console.error('Registrazione notifiche push non riuscita', error);
           });
-        });
-
-
-         *****/
-
-
-
-
-
 
         this.router.navigate(['tabs']);
 

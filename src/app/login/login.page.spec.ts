@@ -1,23 +1,43 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
+import { Router } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
+import { of } from 'rxjs';
 import { LoginPage } from './login.page';
 import { Status, User } from '../global';
+import { UserService } from '../user.service';
+import { PushNotificationService } from '../push-notification.service';
 
 describe('LoginPage', () => {
   let component: LoginPage;
   let fixture: ComponentFixture<LoginPage>;
+  const login = vi.fn();
+  const registerPush = vi.fn().mockResolvedValue(undefined);
+  const navigate = vi.fn().mockResolvedValue(true);
 
   beforeEach(async () => {
+    login.mockReset();
+    registerPush.mockClear();
+
     await TestBed.configureTestingModule({
       imports: [LoginPage],
       providers: [
         provideHttpClient(),
         provideIonicAngular(),
-        provideRouter([]),
         User,
         Status,
+        {
+          provide: Router,
+          useValue: { navigate },
+        },
+        {
+          provide: UserService,
+          useValue: { login },
+        },
+        {
+          provide: PushNotificationService,
+          useValue: { register: registerPush },
+        },
       ],
     }).compileComponents();
 
@@ -28,5 +48,22 @@ describe('LoginPage', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should register push notifications after login', () => {
+    login.mockReturnValue(
+      of({
+        user: {
+          IDutente: 42,
+        },
+      }),
+    );
+    component.login.controls.email.setValue('player');
+    component.login.controls.password.setValue('secret');
+
+    component.doLogin();
+
+    expect(registerPush).toHaveBeenCalledOnce();
+    expect(registerPush).toHaveBeenCalledWith(42);
   });
 });

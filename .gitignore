@@ -57,6 +57,7 @@ yarn-error.log
 /.angular
 /.angular/cache
 .sass-cache/
+/.firebase/
 /.nx
 /.nx/cache
 /connect.lock
