@@ -37,3 +37,16 @@
 @import "@ionic/angular/css/palettes/dark.system.css";
 
 @import '@ionic/angular/css/palettes/dark.always.css';
+
+ion-card-header {
+  display: flex;
+  flex-direction: column;
+}
+
+ion-card-header ion-card-title {
+  order: 0;
+}
+
+ion-card-header ion-card-subtitle {
+  order: 1;
+}

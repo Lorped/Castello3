@@ -15,7 +15,7 @@ bootstrapApplication(AppComponent, {
         provideZonelessChangeDetection(),
         provideServiceWorker('ngsw-worker.js', {
             enabled: !isDevMode() && !Capacitor.isNativePlatform(),
-            registrationStrategy: 'registerWhenStable:30000',
+            registrationStrategy: 'registerWhenStable:10000',
         }),
         provideRouter(routes),
         provideIonicAngular(),

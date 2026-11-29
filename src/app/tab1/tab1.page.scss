@@ -4,4 +4,29 @@ ion-badge {
     --padding-end: 0.3em;
     --padding-start: 0.3em;
     font-size: 1.5em;
+}
+
+ion-card-header ion-card-title,
+ion-card-header ion-card-subtitle {
+  order: initial;
+}
+
+:host(.ios-tab1) {
+  ion-title,
+  ion-card-title,
+  ion-badge {
+    font-size: 1.25rem !important;
   }
+  ion-card-subtitle{
+    font-size: 0.875rem !important;
+  }
+  ion-title,
+  ion-card-title,
+  ion-card-subtitle {
+    font-weight: normal !important;
+  }
+
+  ion-card-subtitle {
+    text-transform: none;
+  }
+}

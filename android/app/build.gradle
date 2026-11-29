@@ -7,8 +7,8 @@ android {
         applicationId "castello.gdr.larp"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 30001
-        versionName "3.00.01"
+        versionCode 30004
+        versionName "3.00.04"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

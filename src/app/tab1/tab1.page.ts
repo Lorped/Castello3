@@ -24,12 +24,17 @@ import {
   IonRow,
   IonTitle,
   IonToolbar,
+  Platform,
+  RefresherCustomEvent,
 } from '@ionic/angular';
 
 @Component({
     selector: 'app-tab1',
     templateUrl: 'tab1.page.html',
     styleUrls: ['tab1.page.scss'],
+    host: {
+      '[class.ios-tab1]': 'isIos',
+    },
     imports: [
       IonBadge,
       IonButton,
@@ -55,9 +60,14 @@ import {
 })
 export class Tab1Page implements OnInit {
   private destroyRef = inject(DestroyRef);
+  protected readonly isIos = inject(Platform).is('ios');
+  public readonly user = inject(User);
+  public readonly router = inject(Router);
+  public readonly userservice = inject(UserService);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
   img = '';
 
-  constructor(public user: User, public router: Router, public userservice: UserService, private changeDetectorRef: ChangeDetectorRef) { 
+  constructor() {
 
 
     this.user.punteggiAggiornati
@@ -83,7 +93,7 @@ export class Tab1Page implements OnInit {
   }
 
 
-  handleRefresh(event: any) {
+  handleRefresh(event: RefresherCustomEvent) {
     setTimeout(() => {
       this.loadusr();
       event.target.complete();

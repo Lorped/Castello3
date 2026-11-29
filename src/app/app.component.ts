@@ -1,4 +1,4 @@
-import { Component,  } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { IonApp, IonRouterOutlet } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
@@ -7,6 +7,7 @@ import {
   personOutline,
   readerOutline,
 } from 'ionicons/icons';
+import { PwaUpdateService } from './pwa-update.service';
 
 addIcons({
   'person-outline': personOutline,
@@ -22,5 +23,7 @@ addIcons({
     imports: [IonApp, IonRouterOutlet]
 })
 export class AppComponent {
-  constructor() {}
+  constructor() {
+    inject(PwaUpdateService).start();
+  }
 }

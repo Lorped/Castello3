@@ -22,7 +22,7 @@
       <ion-col size="6" offset="1">
         <ion-card>
           <div style="text-align: center;">
-            <img src="https://www.roma-by-night.it/Castello/assets/{{user.URLimg}}" style="max-width: 75%;">
+            <img src="https://www.roma-by-night.it/Castello/assets/{{user.URLimg}}" alt="{{user.NomePG}} {{user.CognomePG}}" style="max-width: 75%;">
           </div>
           <ion-card-header>
             <ion-card-subtitle>Nome</ion-card-subtitle>
@@ -72,10 +72,10 @@
             <ion-card-subtitle>( {{user.nomeprofessione}} )</ion-card-subtitle>
           </ion-card-header>
           <ion-card-content>
-            @if (user.IDspecial != 17 ) {
+            @if (user.IDspecial !== 17 ) {
               <span> {{user.bonus}}</span>
             }
-            @if (user.IDspecial == 17 ) {
+            @if (user.IDspecial === 17 ) {
               <span>{{user.xbonus}}</span>
             }
           </ion-card-content>

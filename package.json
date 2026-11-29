@@ -14,7 +14,6 @@
   },
   "private": true,
   "dependencies": {
-    "@angular/animations": "^22.2.4",
     "@angular/common": "^22.2.4",
     "@angular/compiler": "^22.2.4",
     "@angular/core": "^22.2.4",
@@ -63,6 +62,9 @@
     "@parcel/watcher@2.6.0": true,
     "esbuild@0.28.2": true,
     "lmdb@3.5.6": true,
-    "msgpackr-extract@3.0.4": true
+    "msgpackr-extract@3.0.4": true,
+    "@firebase/util@1.15.3": true,
+    "protobufjs@7.6.6": true,
+    "re2@1.27.2": true
   }
 }

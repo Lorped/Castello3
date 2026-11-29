@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { provideIonicAngular } from '@ionic/angular';
+import { provideIonicAngular, Platform } from '@ionic/angular';
 import { EMPTY } from 'rxjs';
 
 import { Tab1Page } from './tab1.page';
@@ -34,5 +34,11 @@ describe('Tab1Page', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should not apply iOS styles on web', () => {
+    expect(fixture.nativeElement.classList.contains('ios-tab1')).toBe(
+      TestBed.inject(Platform).is('ios'),
+    );
   });
 });
