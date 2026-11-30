@@ -29,8 +29,9 @@ $IDprofessione = $request->IDprofessione;
 $scan = $request->scan;
 */
 
-$IDutente = $_GET['IDutente'];
-$scan = $_GET['scan'];
+require_once __DIR__ . '/query.inc.php';
+$IDutente = parametro_get('IDutente', true);
+$scan = parametro_get('scan');
 
 
 $deltamiti=0;
@@ -45,8 +46,8 @@ require_once __DIR__ . '/../wsPHP/db.inc.php';
 if ($scan != "" && $IDutente != "") {
 
 
-  $MySql = "SELECT * FROM magie WHERE scan = '$scan' ";
-  $Result = mysqli_query($db, $MySql);
+  $MySql = "SELECT * FROM magie WHERE scan = ? ";
+  $Result = query_parametrizzata($db, $MySql, [$scan]);
   if ( $res = mysqli_fetch_array($Result)   ) {
 
     $IDmagia = $res['IDmagia'];
@@ -60,8 +61,8 @@ if ($scan != "" && $IDutente != "") {
     $minmiti = $res['minmiti'];
 
 
-    $MySql9 = "SELECT * FROM personaggi  WHERE IDutente=$IDutente" ;
-    $Result9 = mysqli_query($db, $MySql9);
+    $MySql9 = "SELECT * FROM personaggi  WHERE IDutente=?" ;
+    $Result9 = query_parametrizzata($db, $MySql9, [$IDutente]);
     $res9 = mysqli_fetch_array($Result9);
     $oldsan = $res9['Sanita'];
     $oldmiti = $res9['Miti'];
@@ -83,8 +84,8 @@ if ($scan != "" && $IDutente != "") {
     }
 
 
-    $MySql2 = "SELECT *  FROM personaggi WHERE  IDutente = $IDutente ";
-    $Result2 = mysqli_query($db, $MySql2);
+    $MySql2 = "SELECT *  FROM personaggi WHERE  IDutente = ? ";
+    $Result2 = query_parametrizzata($db, $MySql2, [$IDutente]);
     if ( $res2 = mysqli_fetch_array($Result2)   ) {
       $miti = $res2['Miti'];
     }
@@ -95,8 +96,8 @@ if ($scan != "" && $IDutente != "") {
       $compreso = "Y";
     }
 
-    $MySql3 = "INSERT INTO logscanmagia (IDmagia, IDutente, DescEstesa, compreso ) VALUES ($IDmagia, $IDutente , '$nome', '$compreso') ";
-    $Result3 = mysqli_query($db, $MySql3);
+    $MySql3 = "INSERT INTO logscanmagia (IDmagia, IDutente, DescEstesa, compreso ) VALUES (?, ?, ?, ?) ";
+    $Result3 = query_parametrizzata($db, $MySql3, [$IDmagia, $IDutente, $nome, $compreso]);
     if (mysqli_errno($db))  die ( mysqli_errno($db).": ".mysqli_error($db)."+". $MySql3 );
 
     $newout = [

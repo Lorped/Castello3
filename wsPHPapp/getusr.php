@@ -20,16 +20,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
 }
 
 include ('../wsPHP/db.inc.php');
+require_once __DIR__ . '/query.inc.php';
 
 
-$IDutente=$_GET['IDutente'];
+$IDutente=parametro_get('IDutente', true);
 
 
 
 
 $MySql="SELECT Sanita, Miti, PF FROM personaggi
-	WHERE IDutente='$IDutente' ";
-$Result=mysqli_query($db, $MySql);
+	WHERE IDutente=?";
+$Result=query_parametrizzata($db, $MySql, [$IDutente]);
 $res=mysqli_fetch_array($Result,MYSQLI_ASSOC);
 
 

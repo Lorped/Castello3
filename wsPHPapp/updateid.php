@@ -23,18 +23,19 @@ if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
 // header('Content-Type: text/html; charset=utf-8');
 
 include ('../wsPHP/db.inc.php');
+require_once __DIR__ . '/query.inc.php';
 
 
-$id=$_GET['id'];
+$id=parametro_get('id');
 
-$userid=$_GET['userid'];
+$userid=parametro_get('userid', true);
 
 if ($userid == 0) {
-  	$MySql = "UPDATE master SET registrationID='$id' " ;
-	$Result = mysqli_query($db, $MySql);
+	$MySql = "UPDATE master SET registrationID=? " ;
+	$Result = query_parametrizzata($db, $MySql, [$id]);
 } else {
-	$MySql = "UPDATE personaggi SET registrationID='$id' WHERE IDutente=$userid" ;
-	$Result = mysqli_query($db, $MySql);
+	$MySql = "UPDATE personaggi SET registrationID=? WHERE IDutente=?" ;
+	$Result = query_parametrizzata($db, $MySql, [$id, $userid]);
 }
 
 

@@ -24,6 +24,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
 $postdata = file_get_contents("php://input");
 $request = json_decode($postdata);
 
+if (!is_object($request) || !isset($request->email, $request->password)
+    || !is_string($request->email) || !is_string($request->password)) {
+  error_log('Dati di login non validi');
+  http_response_code(400);
+  exit;
+}
 $email = $request->email;
 $password = $request->password;
 
@@ -34,13 +40,14 @@ $password = $request->password;
 if (isset($postdata) && $email != "" && $password !="" ) {
 
   include ('../wsPHP/db.inc.php');
+  require_once __DIR__ . '/query.inc.php';
 
   $MySql="DELETE from messaggi where data < NOW() - INTERVAL 15 DAY";
   $Result=mysqli_query($db, $MySql);
 
 
-  $MySql = "SELECT IDutente FROM utenti WHERE email = '".addslashes($email)."' AND password = '".addslashes($password)."'";
-    $Result = mysqli_query($db, $MySql);
+  $MySql = "SELECT IDutente FROM utenti WHERE email = ? AND password = ?";
+    $Result = query_parametrizzata($db, $MySql, [$email, $password]);
   if ( $res = mysqli_fetch_array($Result)   ) {
 
     $IDutente = $res['IDutente'];
@@ -50,9 +57,9 @@ if (isset($postdata) && $email != "" && $password !="" ) {
       LEFT JOIN specializzazione ON personaggi.IDspecial = specializzazione.IDspecial
       LEFT JOIN bonusprof ON personaggi.IDbp = bonusprof.IDbp
       LEFT JOIN xspec ON personaggi.xspecpg = xspec.IDspecialx
-      WHERE IDutente = '$IDutente' ";
+      WHERE IDutente = ? ";
 
-    $Result = mysqli_query($db, $MySql);
+    $Result = query_parametrizzata($db, $MySql, [$IDutente]);
     if ( $res = mysqli_fetch_array($Result,MYSQLI_ASSOC)   ) {
 
       $newout = [

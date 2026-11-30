@@ -15,7 +15,7 @@
 
 <ion-row >
   <ion-col >
-    <ion-button shape="round" color="danger" expand="block" (click)="lancia()" [disabled]="disabled || lancioInCorso()">Lancia</ion-button>
+    <ion-button shape="round" color="danger" expand="block" (click)="lancia()" [disabled]="!magiaCaricata() || disabled || lancioInCorso()">Lancia</ion-button>
   </ion-col>
 </ion-row>
 <ion-row >

@@ -30,7 +30,11 @@
           {{entry.messaggio.testo}}
         </ion-card-content>
         @if (entry.messaggio.url) {
-          <ion-button fill="clear" (click)="openMessaggio(entry.messaggio.url)">Apri</ion-button>
+          @if (isNative) {
+            <ion-button fill="clear" (click)="openMessaggio(entry.messaggio.url)">Apri</ion-button>
+          } @else {
+            <ion-button fill="clear" [href]="entry.messaggio.url" target="_blank" rel="noopener noreferrer">Apri</ion-button>
+          }
         }
       </ion-card>
     }

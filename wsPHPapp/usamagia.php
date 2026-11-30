@@ -29,8 +29,9 @@ $IDprofessione = $request->IDprofessione;
 $scan = $request->scan;
 */
 
-$IDutente = $_GET['IDutente'];
-$scan = $_GET['scan'];
+require_once __DIR__ . '/query.inc.php';
+$IDutente = parametro_get('IDutente', true);
+$scan = parametro_get('scan');
 
 
 
@@ -41,20 +42,20 @@ include ('../wsPHP/db.inc.php');
 if ($scan != "" && $IDutente != "") {
 
 
-  $MySql = "SELECT * FROM magie WHERE scan = '$scan' ";
-  $Result = mysqli_query($db, $MySql);
+  $MySql = "SELECT * FROM magie WHERE scan = ? ";
+  $Result = query_parametrizzata($db, $MySql, [$scan]);
   if ( $res = mysqli_fetch_array($Result)   ) {
 
     $IDmagia = $res['IDmagia'];
-    $nome = mysqli_real_escape_string($db,  $res['nome']);
+    $nome = $res['nome'];
     $descrizione = $res['descrizione'];
 
     $deltasan = $res['basesan'];
     $deltamiti =  $res['basemiti'];
     $deltapf = $res['basepf'];
 
-    $MySql2 = "SELECT * FROM personaggi  WHERE IDutente=$IDutente" ;
-    $Result2=mysqli_query($db, $MySql2);
+    $MySql2 = "SELECT * FROM personaggi  WHERE IDutente=?" ;
+    $Result2=query_parametrizzata($db, $MySql2, [$IDutente]);
     $res2=mysqli_fetch_array($Result2);
     if (mysqli_errno($db))  die ( mysqli_errno($db).": ".mysqli_error($db)."+". $MySql2 );
 
@@ -87,12 +88,12 @@ if ($scan != "" && $IDutente != "") {
     if ($newpf > $MAXpf) {$newpf=$MAXpf; }
     if ($newpf < 0) {$newpf=0; }
 
-    $MySql9 = "UPDATE personaggi SET Sanita = $newsan  , Miti = $newmiti , pf = $newpf WHERE IDutente=$IDutente" ;
-    mysqli_query($db, $MySql9);
+    $MySql9 = "UPDATE personaggi SET Sanita = ? , Miti = ? , pf = ? WHERE IDutente=?" ;
+    query_parametrizzata($db, $MySql9, [$newsan, $newmiti, $newpf, $IDutente]);
     if (mysqli_errno($db))  die ( mysqli_errno($db).": ".mysqli_error($db)."+". $MySql9 );
 
-    $MySql3 = "INSERT INTO logmagia (IDmagia, IDutente, DescEstesa ) VALUES ($IDmagia, $IDutente , '$nome') ";
-    $Result3 = mysqli_query($db, $MySql3);
+    $MySql3 = "INSERT INTO logmagia (IDmagia, IDutente, DescEstesa ) VALUES (?, ?, ?) ";
+    $Result3 = query_parametrizzata($db, $MySql3, [$IDmagia, $IDutente, $nome]);
     if (mysqli_errno($db))  die ( mysqli_errno($db).": ".mysqli_error($db)."+". $MySql3 );
 
     $output = json_encode("OK");

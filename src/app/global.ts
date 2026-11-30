@@ -25,6 +25,7 @@ export class User {
     public IDspecialx: number ;  //uguale xspecpg
     public xbonus: string;
      public readonly punteggiAggiornati = new Subject<void>();
+     public readonly sessioneTerminata = new Subject<void>();
 
     constructor (){
         this.IDutente = 0;
@@ -49,6 +50,16 @@ export class User {
         this.xspecpg  = 0;
         this.IDspecialx = 0 ;  //uguale xspecpg
         this.xbonus = '';
+    }
+
+    reset(): void {
+        this.sessioneTerminata.next();
+        Object.assign(this, {
+            ...new User(),
+            punteggiAggiornati: this.punteggiAggiornati,
+            sessioneTerminata: this.sessioneTerminata,
+        });
+        this.punteggiAggiornati.next();
     }
 }
 

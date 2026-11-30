@@ -1,8 +1,9 @@
 import { ChangeDetectorRef, Component, OnInit, inject, DestroyRef  } from '@angular/core';
-import { User } from '../global';
+import { Oggetto, Status, User } from '../global';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
 import { UserService } from '../user.service';
+import { PushNotificationService } from '../push-notification.service';
+import { finalize, takeUntil, timer } from 'rxjs';
 import {
   IonBadge,
   IonButton,
@@ -24,6 +25,7 @@ import {
   IonRow,
   IonTitle,
   IonToolbar,
+  NavController,
   Platform,
   RefresherCustomEvent,
 } from '@ionic/angular';
@@ -62,7 +64,10 @@ export class Tab1Page implements OnInit {
   private destroyRef = inject(DestroyRef);
   protected readonly isIos = inject(Platform).is('ios');
   public readonly user = inject(User);
-  public readonly router = inject(Router);
+  private readonly oggetto = inject(Oggetto);
+  private readonly status = inject(Status);
+  private readonly navController = inject(NavController);
+  private readonly pushNotifications = inject(PushNotificationService);
   public readonly userservice = inject(UserService);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
   img = '';
@@ -89,15 +94,23 @@ export class Tab1Page implements OnInit {
   }
 
   logout(){
-    this.router.navigate(['login']);
+    this.pushNotifications.clearSession();
+    this.oggetto.id = '';
+    this.status.magie = false;
+    this.status.generico = false;
+    this.user.reset();
+    void this.navController.navigateRoot('/login', { replaceUrl: true });
   }
 
 
   handleRefresh(event: RefresherCustomEvent) {
-    setTimeout(() => {
+    timer(2000).pipe(
+      takeUntil(this.user.sessioneTerminata),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => event.target.complete()),
+    ).subscribe(() => {
       this.loadusr();
-      event.target.complete();
-    }, 2000);
+    });
   }
 
   loadusr(){

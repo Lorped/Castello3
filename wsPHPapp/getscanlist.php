@@ -20,13 +20,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
 }
 
 include ('../wsPHP/db.inc.php');
+require_once __DIR__ . '/query.inc.php';
 
 
-$IDutente=$_GET['IDutente'];
+$IDutente=parametro_get('IDutente', true);
 
 
-$MySql = "SELECT * from personaggi WHERE IDutente='$IDutente'";
-  $Result = mysqli_query($db, $MySql);
+$MySql = "SELECT * from personaggi WHERE IDutente=?";
+  $Result = query_parametrizzata($db, $MySql, [$IDutente]);
   if ( $res = mysqli_fetch_array($Result)   ) {
     $IDprofessione = $res['IDprofessione'];
     $IDspecial = $res['IDspecial'];
@@ -40,31 +41,31 @@ $MySql = "SELECT * from personaggi WHERE IDutente='$IDutente'";
 $out2 = [];
 $MySql="SELECT  scan , DATE_FORMAT( data , '%H:%i - %d %b %Y') AS datascan, UNIX_TIMESTAMP(data) AS timestamp  , oggetti.nome, oggetti.descrizione, logscan.IDoggetto FROM logscan
 	LEFT JOIN oggetti ON oggetti.IDoggetto = logscan.IDoggetto
-	WHERE IDutente='$IDutente' order by data desc";
-$Result=mysqli_query($db, $MySql);
+	WHERE IDutente=? order by data desc";
+$Result=query_parametrizzata($db, $MySql, [$IDutente]);
 while ($res=mysqli_fetch_array($Result,MYSQLI_ASSOC) ){
 
 			$IDoggetto = $res['IDoggetto'];
 			$descrizioneEXT = '';
 
 			//cerco descrizione estesa basata su IDprofessione
-			$MySql4 = "SELECT *  FROM effetti WHERE IDoggetto = $IDoggetto AND IDprofessione = $IDprofessione ";
-			$Result4 = mysqli_query($db, $MySql4);
+			$MySql4 = "SELECT *  FROM effetti WHERE IDoggetto = ? AND IDprofessione = ? ";
+			$Result4 = query_parametrizzata($db, $MySql4, [$IDoggetto, $IDprofessione]);
 			if ( $res4 = mysqli_fetch_array($Result4) ) {
 				$descrizioneEXT = $res4['descrizione'];
 			}
 
 			//cerco descrizione estesa basata su IDspecial
-			$MySql4 = "SELECT *  FROM effetti WHERE IDoggetto = $IDoggetto AND IDspecial = $IDspecial ";
-			$Result4 = mysqli_query($db, $MySql4);
+			$MySql4 = "SELECT *  FROM effetti WHERE IDoggetto = ? AND IDspecial = ? ";
+			$Result4 = query_parametrizzata($db, $MySql4, [$IDoggetto, $IDspecial]);
 			if ( $res4 = mysqli_fetch_array($Result4) ) {
 				$descrizioneEXT = $descrizioneEXT." ".$res4['descrizione'];
 			}
 
 			//cerco descrizione estesa basata su IDbp
 
-			$MySql4 = "SELECT *  FROM effetti WHERE IDoggetto = $IDoggetto AND IDbp = $IDbp ";
-			$Result4 = mysqli_query($db, $MySql4);
+			$MySql4 = "SELECT *  FROM effetti WHERE IDoggetto = ? AND IDbp = ? ";
+			$Result4 = query_parametrizzata($db, $MySql4, [$IDoggetto, $IDbp]);
 			if ( $res4 = mysqli_fetch_array($Result4) ) {
 				$descrizioneEXT = $descrizioneEXT." ".$res4['descrizione'];
 			}
@@ -92,8 +93,8 @@ while ($res=mysqli_fetch_array($Result,MYSQLI_ASSOC) ){
 $MySql="SELECT concat(T1.nome ,  ' + ' , T2.nome ) as nome , DATE_FORMAT( data , '%H:%i - %d %b %Y') AS datascan, UNIX_TIMESTAMP(data) AS timestamp  , PD	AS descrizione FROM logpaired
 	LEFT JOIN oggetti AS T1 ON T1.IDoggetto = logpaired.IDoggetto1
 	LEFT JOIN oggetti AS T2 ON T2.IDoggetto = logpaired.IDoggetto2
-	 WHERE IDutente = $IDutente";
-$Result=mysqli_query($db, $MySql);
+	 WHERE IDutente = ?";
+$Result=query_parametrizzata($db, $MySql, [$IDutente]);
 while ($res=mysqli_fetch_array($Result,MYSQLI_ASSOC) ){
 	$out2[] = $res;
 }
@@ -101,8 +102,8 @@ while ($res=mysqli_fetch_array($Result,MYSQLI_ASSOC) ){
 
 $MySql="SELECT concat('Magia Lanciata: ',DescEstesa) as nome , DATE_FORMAT( data , '%H:%i - %d %b %Y') AS datascan, UNIX_TIMESTAMP(data) AS timestamp , magie.descrizione as descrizione from logmagia 
 	left join magie on magie.IDmagia = logmagia.IDmagia
-	WHERE IDutente = $IDutente";
-$Result=mysqli_query($db, $MySql);
+	WHERE IDutente = ?";
+$Result=query_parametrizzata($db, $MySql, [$IDutente]);
 while ($res=mysqli_fetch_array($Result,MYSQLI_ASSOC) ){
 	$out2[] = $res;
 }
@@ -110,15 +111,16 @@ while ($res=mysqli_fetch_array($Result,MYSQLI_ASSOC) ){
 
 $MySql="SELECT concat('Magia Compresa: ',DescEstesa) as nome , DATE_FORMAT( data , '%H:%i - %d %b %Y') AS datascan, UNIX_TIMESTAMP(data) AS timestamp , magie.descrizione as descrizione from logscanmagia
 	left join magie on magie.IDmagia = logscanmagia.IDmagia
-	WHERE IDutente = $IDutente and compreso = 'Y'";
-$Result=mysqli_query($db, $MySql);
+	WHERE IDutente = ? and compreso = 'Y'";
+$Result=query_parametrizzata($db, $MySql, [$IDutente]);
 while ($res=mysqli_fetch_array($Result,MYSQLI_ASSOC) ){
 	$out2[] = $res;
 }
 
+$out3 = [];
 $MySql="SELECT DATE_FORMAT( data , '%H:%i - %d %b %Y') AS data, UNIX_TIMESTAMP(data) AS timestamp , testo , url from messaggi
-	WHERE destinatario = $IDutente order by data desc";
-$Result=mysqli_query($db, $MySql);
+	WHERE destinatario = ? order by data desc";
+$Result=query_parametrizzata($db, $MySql, [$IDutente]);
 while ($res=mysqli_fetch_array($Result,MYSQLI_ASSOC) ){
 	$out3[] = $res;
 }

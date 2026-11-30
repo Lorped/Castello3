@@ -1,7 +1,8 @@
-import { ChangeDetectorRef, Component,  } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { Scan, User , Messaggio} from '../global';
 import { UserService } from '../user.service';
 import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
 import {
   IonButton,
   IonCard,
@@ -34,11 +35,14 @@ import {
 })
 export class Tab3Page {
 
-  scanlist: Array<Scan> = [];
-  messaggi: Array<Messaggio> = [];
-  timeline: Array<{ tipo: 'scan', data: string, timestamp: number, scan: Scan } | { tipo: 'messaggio', data: string, timestamp: number, messaggio: Messaggio }> = [];
+  scanlist: Scan[] = [];
+  messaggi: Messaggio[] = [];
+  timeline: ({ tipo: 'scan', data: string, timestamp: number, scan: Scan } | { tipo: 'messaggio', data: string, timestamp: number, messaggio: Messaggio })[] = [];
 
-  constructor(public user: User, public userservice: UserService,  private changeDetectorRef: ChangeDetectorRef) {}
+  public readonly user = inject(User);
+  public readonly userservice = inject(UserService);
+  readonly isNative = Capacitor.isNativePlatform();
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
 
   ionViewWillEnter () {
@@ -62,7 +66,6 @@ export class Tab3Page {
   }
 
   async openMessaggio(url: string) {
-    // Implementa la logica per aprire il messaggio
       await Browser.open({ 
         url: url,
         windowName: '_system'

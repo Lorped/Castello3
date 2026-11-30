@@ -1,4 +1,5 @@
-import { ChangeDetectorRef, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { UserService } from '../user.service';
 import { Oggetto, Status, User } from '../global';
 import {
@@ -33,12 +34,14 @@ export class DescMagia  {
 export class MagiaComponent  implements OnInit {
 
   disabled = false ;
+  readonly magiaCaricata = signal(false);
   readonly lancioInCorso = signal(false);
   public readonly userservice = inject(UserService);
   public readonly oggetto = inject(Oggetto);
   public readonly user = inject(User);
   public readonly status = inject(Status);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly alertController = inject(AlertController);
 
   outputNome = '???????';
@@ -49,8 +52,10 @@ export class MagiaComponent  implements OnInit {
 
   ngOnInit() {
     this.disabled = false;
-    this.userservice.scanmagia(this.oggetto.id).subscribe(
-      (data) => {
+    this.userservice.scanmagia(this.oggetto.id).pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: (data) => {
         
         //console.log(data);
 
@@ -67,14 +72,19 @@ export class MagiaComponent  implements OnInit {
           this.outputSAN = this.myMagia.deltasan.toString();
         }
 
+        this.magiaCaricata.set(true);
         this.changeDetectorRef.markForCheck();
         
-      }
-    );
+      },
+      error: (error: unknown) => {
+        console.error('Errore durante il caricamento della magia', error);
+        void this.mostraErrore('Impossibile caricare la magia. Torna indietro e riprova.');
+      },
+    });
   }
 
   lancia() {
-    if (this.disabled || this.lancioInCorso()) {
+    if (!this.magiaCaricata() || this.disabled || this.lancioInCorso()) {
       return;
     }
     this.lancioInCorso.set(true);
@@ -107,7 +117,7 @@ export class MagiaComponent  implements OnInit {
       },
       error: (error: unknown) => {
         console.error('Errore durante il lancio della magia', error);
-        void this.mostraErroreLancio();
+        void this.mostraErrore('Impossibile confermare il lancio della magia. Verifica la connessione.');
       },
     });
     
@@ -121,10 +131,10 @@ export class MagiaComponent  implements OnInit {
     this.disabled=false;
   }
 
-  private async mostraErroreLancio(): Promise<void> {
+  private async mostraErrore(message: string): Promise<void> {
     const alert = await this.alertController.create({
       header: 'Errore',
-      message: 'Impossibile confermare il lancio della magia. Verifica la connessione.',
+      message,
       buttons: ['OK'],
     });
     await alert.present();

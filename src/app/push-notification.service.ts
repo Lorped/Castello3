@@ -15,28 +15,40 @@ const TOKEN_URL =
 export class PushNotificationService {
   private readonly http = inject(HttpClient);
   private userId = 0;
+  private registrationVersion = 0;
   private nativeListenersRegistered = false;
   private webListenerRegistered = false;
 
   async register(userId: number): Promise<void> {
     this.userId = userId;
+    const version = ++this.registrationVersion;
 
     if (Capacitor.isNativePlatform()) {
-      await this.registerNative();
+      await this.registerNative(version);
       return;
     }
 
-    await this.registerWeb();
+    await this.registerWeb(version);
   }
 
-  private async registerNative(): Promise<void> {
+  clearSession(): void {
+    this.userId = 0;
+    ++this.registrationVersion;
+  }
+
+  private async registerNative(version: number): Promise<void> {
     await this.createAndroidChannel();
+    if (version !== this.registrationVersion) {
+      return;
+    }
 
     if (!this.nativeListenersRegistered) {
       await PushNotifications.addListener('registration', ({ value }) => {
-        void this.saveToken(value).catch((error: unknown) => {
-          console.error('Impossibile salvare il token push Android', error);
-        });
+        if (this.userId !== 0) {
+          void this.saveToken(value).catch((error: unknown) => {
+            console.error('Impossibile salvare il token push Android', error);
+          });
+        }
       });
 
       await PushNotifications.addListener('registrationError', (error) => {
@@ -46,7 +58,13 @@ export class PushNotificationService {
       this.nativeListenersRegistered = true;
     }
 
+    if (version !== this.registrationVersion) {
+      return;
+    }
     const permission = await PushNotifications.requestPermissions();
+    if (version !== this.registrationVersion) {
+      return;
+    }
     if (permission.receive !== 'granted') {
       console.warn('Permesso per le notifiche push negato dall\'utente');
       return;
@@ -69,13 +87,20 @@ export class PushNotificationService {
     });
   }
 
-  private async registerWeb(): Promise<void> {
-    if (!(await isSupported())) {
+  private async registerWeb(version: number): Promise<void> {
+    const supported = await isSupported();
+    if (version !== this.registrationVersion) {
+      return;
+    }
+    if (!supported) {
       console.warn('Le notifiche push non sono supportate da questo browser');
       return;
     }
 
     const permission = await Notification.requestPermission();
+    if (version !== this.registrationVersion) {
+      return;
+    }
     if (permission !== 'granted') {
       console.warn('Permesso per le notifiche push negato dall\'utente');
       return;
@@ -102,7 +127,9 @@ export class PushNotificationService {
       serviceWorkerRegistration,
     });
 
-    await this.saveToken(token);
+    if (version === this.registrationVersion) {
+      await this.saveToken(token);
+    }
   }
 
   private saveToken(token: string): Promise<unknown> {

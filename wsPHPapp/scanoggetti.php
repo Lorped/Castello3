@@ -29,9 +29,10 @@ $IDprofessione = $request->IDprofessione;
 $scan = $request->scan;
 */
 
-$IDutente = $_GET['IDutente'];
+require_once __DIR__ . '/query.inc.php';
+$IDutente = parametro_get('IDutente', true);
 
-$scan = $_GET['scan'];
+$scan = parametro_get('scan', true);
 
 // $IDprofessione = $_GET['IDprofessione'];
 // $IDspecial = $_GET['IDspecial'];
@@ -59,8 +60,8 @@ if ( $IDutente != "" && $scan !=""  ) {
   include ('../wsPHP/db.inc.php');
   include ('../wsPHP/messaggi.inc.php');
 
-  $MySql = "SELECT * from personaggi WHERE IDutente='$IDutente'";
-  $Result = mysqli_query($db, $MySql);
+  $MySql = "SELECT * from personaggi WHERE IDutente=?";
+  $Result = query_parametrizzata($db, $MySql, [$IDutente]);
   if ( $res = mysqli_fetch_array($Result)   ) {
     $IDprofessione = $res['IDprofessione'];
     $IDspecial = $res['IDspecial'];
@@ -81,8 +82,8 @@ if ( $IDutente != "" && $scan !=""  ) {
   $rispmiti = 0;
   $risppf = 0;
 
-  $MySql = "SELECT * FROM oggetti WHERE scan = $scan ";
-  $Result = mysqli_query($db, $MySql);
+  $MySql = "SELECT * FROM oggetti WHERE scan = ? ";
+  $Result = query_parametrizzata($db, $MySql, [$scan]);
   if ( $res = mysqli_fetch_array($Result)   ) {
 
     $IDoggetto = $res['IDoggetto'];
@@ -100,13 +101,13 @@ if ( $IDutente != "" && $scan !=""  ) {
     $password = $res['password'];
     $passwdok = $res['passwdok'];
 
-    $MySql2 = "SELECT *  FROM logscan WHERE IDoggetto = $IDoggetto AND IDutente = $IDutente ";
-    $Result2 = mysqli_query($db, $MySql2);
+    $MySql2 = "SELECT *  FROM logscan WHERE IDoggetto = ? AND IDutente = ? ";
+    $Result2 = query_parametrizzata($db, $MySql2, [$IDoggetto, $IDutente]);
 
     if ( $res2 = mysqli_fetch_array($Result2)   ) {
       //già scannerizzato aggiorno logscan
-      $MySql3 = "UPDATE logscan SET data = NOW() WHERE IDoggetto = $IDoggetto AND IDutente = $IDutente";
-      $Result3 = mysqli_query($db, $MySql3);
+      $MySql3 = "UPDATE logscan SET data = NOW() WHERE IDoggetto = ? AND IDutente = ?";
+      $Result3 = query_parametrizzata($db, $MySql3, [$IDoggetto, $IDutente]);
     } else {
       // prima volta: inserisco + applico effetti
 
@@ -121,8 +122,8 @@ if ( $IDutente != "" && $scan !=""  ) {
 
     //cerco descrizione estesa basata su IDprofessione
 
-    $MySql4 = "SELECT *  FROM effetti WHERE IDoggetto = $IDoggetto AND IDprofessione = $IDprofessione ";
-    $Result4 = mysqli_query($db, $MySql4);
+    $MySql4 = "SELECT *  FROM effetti WHERE IDoggetto = ? AND IDprofessione = ? ";
+    $Result4 = query_parametrizzata($db, $MySql4, [$IDoggetto, $IDprofessione]);
 
     if ( $res4 = mysqli_fetch_array($Result4) ) {
 
@@ -137,8 +138,8 @@ if ( $IDutente != "" && $scan !=""  ) {
     }
     //cerco descrizione estesa basata su IDspecial
 
-    $MySql4 = "SELECT *  FROM effetti WHERE IDoggetto = $IDoggetto AND IDspecial = $IDspecial ";
-    $Result4 = mysqli_query($db, $MySql4);
+    $MySql4 = "SELECT *  FROM effetti WHERE IDoggetto = ? AND IDspecial = ? ";
+    $Result4 = query_parametrizzata($db, $MySql4, [$IDoggetto, $IDspecial]);
 
     if ( $res4 = mysqli_fetch_array($Result4) ) {
 
@@ -153,8 +154,8 @@ if ( $IDutente != "" && $scan !=""  ) {
     }
     //cerco descrizione estesa basata su IDbp
 
-    $MySql4 = "SELECT *  FROM effetti WHERE IDoggetto = $IDoggetto AND IDbp = $IDbp ";
-    $Result4 = mysqli_query($db, $MySql4);
+    $MySql4 = "SELECT *  FROM effetti WHERE IDoggetto = ? AND IDbp = ? ";
+    $Result4 = query_parametrizzata($db, $MySql4, [$IDoggetto, $IDbp]);
 
     if ( $res4 = mysqli_fetch_array($Result4) ) {
 
@@ -171,13 +172,12 @@ if ( $IDutente != "" && $scan !=""  ) {
 
 
     if ( $firsttime==1 ) {
-      $DE = mysqli_real_escape_string($db, $descrizione);
-      $MySql3 = "INSERT INTO logscan (IDoggetto, IDutente, DescEstesa ) VALUES ($IDoggetto, $IDutente , '$DE') ";
-      $Result3 = mysqli_query($db, $MySql3);
+      $MySql3 = "INSERT INTO logscan (IDoggetto, IDutente, DescEstesa ) VALUES (?, ?, ?) ";
+      $Result3 = query_parametrizzata($db, $MySql3, [$IDoggetto, $IDutente, $descrizione]);
     }
 
-    $MySql5 = "SELECT * FROM paired WHERE IDoggetto1 = $IDoggetto OR IDoggetto2 = $IDoggetto ";
-    $Result5 = mysqli_query($db, $MySql5);
+    $MySql5 = "SELECT * FROM paired WHERE IDoggetto1 = ? OR IDoggetto2 = ? ";
+    $Result5 = query_parametrizzata($db, $MySql5, [$IDoggetto, $IDoggetto]);
     if ( $res5 = mysqli_fetch_array($Result5) ) {
 
       // esiste un "paired"
@@ -188,41 +188,40 @@ if ( $IDutente != "" && $scan !=""  ) {
       // newoggetto è stato scansionato da poco ?
 
       $MySql6 = "SELECT * FROM logscan WHERE
-        IDoggetto = $newoggetto AND IDutente = $IDutente AND DATE_ADD(logscan.data, INTERVAL 3 MINUTE) > NOW() ";
-      $Result6 = mysqli_query($db, $MySql6);
+        IDoggetto = ? AND IDutente = ? AND DATE_ADD(logscan.data, INTERVAL 3 MINUTE) > NOW() ";
+      $Result6 = query_parametrizzata($db, $MySql6, [$newoggetto, $IDutente]);
       if ( $res6 = mysqli_fetch_array($Result6) ) {
         // ok paired
         $descrizione4 =  $res5['pdescrizione'];
 
-        $MySql7 = "SELECT * FROM logpaired WHERE IDutente=$IDutente AND
-         ( ( IDoggetto1 = $IDoggetto AND IDoggetto2 = $newoggetto) OR
-           ( IDoggetto2 = $IDoggetto AND IDoggetto1 = $newoggetto) ) ";
-        $Result7 = mysqli_query($db, $MySql7);
+        $MySql7 = "SELECT * FROM logpaired WHERE IDutente=? AND
+         ( ( IDoggetto1 = ? AND IDoggetto2 = ?) OR
+           ( IDoggetto2 = ? AND IDoggetto1 = ?) ) ";
+        $Result7 = query_parametrizzata($db, $MySql7, [$IDutente, $IDoggetto, $newoggetto, $IDoggetto, $newoggetto]);
         if ( $res7 = mysqli_fetch_array($Result7) ) {
           // ?? faccio qualcosa ?
-          $MySql8 = "UPDATE logpaired SET data=NOW() WHERE IDutente=$IDutente AND
-         ( ( IDoggetto1 = $IDoggetto AND IDoggetto2 = $newoggetto) OR
-           ( IDoggetto2 = $IDoggetto AND IDoggetto1 = $newoggetto) ) ";
-        $Result8 = mysqli_query($db, $MySql8);
+          $MySql8 = "UPDATE logpaired SET data=NOW() WHERE IDutente=? AND
+         ( ( IDoggetto1 = ? AND IDoggetto2 = ?) OR
+           ( IDoggetto2 = ? AND IDoggetto1 = ?) ) ";
+        $Result8 = query_parametrizzata($db, $MySql8, [$IDutente, $IDoggetto, $newoggetto, $IDoggetto, $newoggetto]);
 
         } else {
-          $PD = mysqli_real_escape_string ($db, $res5['pdescrizione'] );
           $MySql8 = "INSERT INTO logpaired ( IDoggetto1, IDoggetto2, IDutente, PD) VALUES
-            ($IDoggetto, $newoggetto, $IDutente, '$PD')";
-          $Result8 = mysqli_query($db, $MySql8);
+            (?, ?, ?, ?)";
+          $Result8 = query_parametrizzata($db, $MySql8, [$IDoggetto, $newoggetto, $IDutente, $res5['pdescrizione']]);
 
           $deltasan = $deltasan + $res5['effettosan'];
           $deltamiti = $deltamiti + $res5['effettomiti'];
           $deltapf = $deltapf + $res5['effettopf'];
         }
 
-          $MySql7 = "SELECT * FROM oggetti WHERE IDoggetto = $IDoggetto ";
-          $Result7 = mysqli_query($db, $MySql7);
+          $MySql7 = "SELECT * FROM oggetti WHERE IDoggetto = ? ";
+          $Result7 = query_parametrizzata($db, $MySql7, [$IDoggetto]);
           if ( $res7 = mysqli_fetch_array($Result7) ) {
             $nome1 = $res7['nome'];
           }
-          $MySql7 = "SELECT * FROM oggetti WHERE IDoggetto = $newoggetto ";
-          $Result7 = mysqli_query($db, $MySql7);
+          $MySql7 = "SELECT * FROM oggetti WHERE IDoggetto = ? ";
+          $Result7 = query_parametrizzata($db, $MySql7, [$newoggetto]);
           if ( $res7 = mysqli_fetch_array($Result7) ) {
             $nome2 = $res7['nome'];
           }
@@ -233,8 +232,8 @@ if ( $IDutente != "" && $scan !=""  ) {
 
     }
 
-    $MySql9 = "SELECT * FROM personaggi  WHERE IDutente=$IDutente" ;
-    $Result9 = mysqli_query($db, $MySql9);
+    $MySql9 = "SELECT * FROM personaggi  WHERE IDutente=?" ;
+    $Result9 = query_parametrizzata($db, $MySql9, [$IDutente]);
     $res9 = mysqli_fetch_array($Result9);
     $oldsan = $res9['Sanita'];
     $oldmiti = $res9['Miti'];
@@ -259,8 +258,8 @@ if ( $IDutente != "" && $scan !=""  ) {
     if ($newpf > $MAXpf) {$newpf = $MAXpf; }
     if ($newpf < 0) {$newpf=0; }
 
-    $MySql9 = "UPDATE personaggi SET Sanita = $newsan  , Miti = $newmiti , pf = $newpf WHERE IDutente=$IDutente" ;
-    mysqli_query($db, $MySql9);
+    $MySql9 = "UPDATE personaggi SET Sanita = ? , Miti = ? , pf = ? WHERE IDutente=?" ;
+    query_parametrizzata($db, $MySql9, [$newsan, $newmiti, $newpf, $IDutente]);
 
     $newout = [
       "nome" => $nome ,
@@ -291,8 +290,8 @@ if ( $IDutente != "" && $scan !=""  ) {
 
 
   } else {
-    $MySql9 = "SELECT * FROM personaggi  WHERE IDutente=$IDutente" ;
-    $Result9 = mysqli_query($db, $MySql9);
+    $MySql9 = "SELECT * FROM personaggi  WHERE IDutente=?" ;
+    $Result9 = query_parametrizzata($db, $MySql9, [$IDutente]);
     $res9 = mysqli_fetch_array($Result9);
     $newout = [
       "nome" => 'Oggetto non valido' ,

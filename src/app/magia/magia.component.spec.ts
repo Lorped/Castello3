@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AlertController, provideIonicAngular } from '@ionic/angular';
 import { EMPTY, of, Subject } from 'rxjs';
 
-import { MagiaComponent } from './magia.component';
+import { DescMagia, MagiaComponent } from './magia.component';
 import { Oggetto, Status, User } from '../global';
 import { UserService } from '../user.service';
 
@@ -10,9 +10,11 @@ describe('MagiaComponent', () => {
   let component: MagiaComponent;
   let fixture: ComponentFixture<MagiaComponent>;
   let usamagia: ReturnType<typeof vi.fn>;
+  let scanmagia: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     usamagia = vi.fn();
+    scanmagia = vi.fn().mockReturnValue(of(new DescMagia()));
     await TestBed.configureTestingModule({
       imports: [MagiaComponent],
       providers: [
@@ -23,7 +25,7 @@ describe('MagiaComponent', () => {
         {
           provide: UserService,
           useValue: {
-            scanmagia: () => EMPTY,
+            scanmagia,
             usamagia,
           },
         },
@@ -42,6 +44,63 @@ describe('MagiaComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('blocks launching until the magic has loaded', () => {
+    const result = new Subject<DescMagia>();
+    scanmagia.mockReturnValue(result);
+    fixture.destroy();
+    fixture = TestBed.createComponent(MagiaComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const button = fixture.nativeElement.querySelector('ion-button') as HTMLIonButtonElement;
+    expect(button.disabled).toBe(true);
+    component.lancia();
+    expect(usamagia).not.toHaveBeenCalled();
+
+    result.next(new DescMagia());
+    result.complete();
+    fixture.detectChanges();
+    expect(button.disabled).toBe(false);
+    usamagia.mockReturnValue(EMPTY);
+    component.lancia();
+    expect(usamagia).toHaveBeenCalledOnce();
+  });
+
+  it('keeps launching blocked and reports a load error', async () => {
+    const result = new Subject<DescMagia>();
+    scanmagia.mockReturnValue(result);
+    const alert = document.createElement('ion-alert');
+    const present = vi.spyOn(alert, 'present').mockResolvedValue();
+    const createAlert = vi.spyOn(TestBed.inject(AlertController), 'create').mockResolvedValue(alert);
+    vi.spyOn(console, 'error').mockImplementation(vi.fn());
+    fixture.destroy();
+    fixture = TestBed.createComponent(MagiaComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    result.error(new Error('network error'));
+    fixture.detectChanges();
+    component.lancia();
+    expect(usamagia).not.toHaveBeenCalled();
+    expect((fixture.nativeElement.querySelector('ion-button') as HTMLIonButtonElement).disabled).toBe(true);
+    expect(createAlert).toHaveBeenCalledWith(expect.objectContaining({
+      message: 'Impossibile caricare la magia. Torna indietro e riprova.',
+    }));
+    await Promise.resolve();
+    expect(present).toHaveBeenCalledOnce();
+  });
+
+  it('unsubscribes from the load request when the component is destroyed', () => {
+    const result = new Subject<DescMagia>();
+    scanmagia.mockReturnValue(result);
+    fixture.destroy();
+    fixture = TestBed.createComponent(MagiaComponent);
+    fixture.detectChanges();
+    expect(result.observed).toBe(true);
+    fixture.destroy();
+    expect(result.observed).toBe(false);
   });
 
   it('prevents repeated launches and leaving while a launch is pending', () => {

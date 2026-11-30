@@ -29,9 +29,10 @@ $IDprofessione = $request->IDprofessione;
 $scan = $request->scan;
 */
 
-$IDutente = $_GET['IDutente'];
-$Scan = $_GET['IDoggetto'];
-$Risposta = $_GET['Risposta'];
+require_once __DIR__ . '/query.inc.php';
+$IDutente = parametro_get('IDutente', true);
+$Scan = parametro_get('IDoggetto', true);
+$Risposta = parametro_get('Risposta', true);
 
 
 
@@ -47,16 +48,16 @@ if ($Scan != "" && $IDutente != "") {
 
     if ($Risposta == "0") {    // NO
 
-      $MySql2 = "SELECT * FROM oggetti  WHERE scan=$Scan" ;
-      $Result2=mysqli_query($db, $MySql2);
+      $MySql2 = "SELECT * FROM oggetti  WHERE scan=?" ;
+      $Result2=query_parametrizzata($db, $MySql2, [$Scan]);
       $res2=mysqli_fetch_array($Result2);
       if (mysqli_errno($db))  die ( mysqli_errno($db).": ".mysqli_error($db)."+". $MySql2 );
       $IDoggetto = $res2['IDoggetto'];
       $$nome = $res2['nome'];
 
 
-      $MySql = " INSERT INTO logrisposte (IDutente, IDoggetto, Risposta) VALUES ($IDutente, $IDoggetto, $Risposta)";
-      mysqli_query($db, $MySql);
+      $MySql = " INSERT INTO logrisposte (IDutente, IDoggetto, Risposta) VALUES (?, ?, ?)";
+      query_parametrizzata($db, $MySql, [$IDutente, $IDoggetto, $Risposta]);
       if (mysqli_errno($db))  die ( mysqli_errno($db).": ".mysqli_error($db)."+". $MySql );
 
       $output = json_encode("OK");
@@ -66,8 +67,8 @@ if ($Scan != "" && $IDutente != "") {
 
 
     } else {
-          $MySql2 = "SELECT * FROM personaggi  WHERE IDutente=$IDutente" ;
-          $Result2=mysqli_query($db, $MySql2);
+          $MySql2 = "SELECT * FROM personaggi  WHERE IDutente=?" ;
+          $Result2=query_parametrizzata($db, $MySql2, [$IDutente]);
           $res2=mysqli_fetch_array($Result2);
           if (mysqli_errno($db))  die ( mysqli_errno($db).": ".mysqli_error($db)."+". $MySql2 );
 
@@ -83,8 +84,8 @@ if ($Scan != "" && $IDutente != "") {
 
 
 
-          $MySql2 = "SELECT * FROM oggetti  WHERE scan=$Scan" ;
-          $Result2=mysqli_query($db, $MySql2);
+          $MySql2 = "SELECT * FROM oggetti  WHERE scan=?" ;
+          $Result2=query_parametrizzata($db, $MySql2, [$Scan]);
           $res2=mysqli_fetch_array($Result2);
           if (mysqli_errno($db))  die ( mysqli_errno($db).": ".mysqli_error($db)."+". $MySql2 );
 
@@ -106,14 +107,14 @@ if ($Scan != "" && $IDutente != "") {
           if ($newpf > $MAXpf) {$newpf=$MAXpf; }
           if ($newpf < 0) {$newpf=0; }
 
-          $MySql9 = "UPDATE personaggi SET Sanita = $newsan  , Miti = $newmiti , pf = $newpf WHERE IDutente=$IDutente" ;
+          $MySql9 = "UPDATE personaggi SET Sanita = ? , Miti = ? , pf = ? WHERE IDutente=?" ;
 
 
-          mysqli_query($db, $MySql9);
+          query_parametrizzata($db, $MySql9, [$newsan, $newmiti, $newpf, $IDutente]);
           if (mysqli_errno($db))  die ( mysqli_errno($db).": ".mysqli_error($db)."+". $MySql9 );
 
-          $MySql = " INSERT INTO logrisposte (IDutente, IDoggetto, Risposta) VALUES ($IDutente, $IDoggetto, $Risposta)";
-          mysqli_query($db, $MySql);
+          $MySql = " INSERT INTO logrisposte (IDutente, IDoggetto, Risposta) VALUES (?, ?, ?)";
+          query_parametrizzata($db, $MySql, [$IDutente, $IDoggetto, $Risposta]);
           if (mysqli_errno($db))  die ( mysqli_errno($db).": ".mysqli_error($db)."+". $MySql );
 
 
