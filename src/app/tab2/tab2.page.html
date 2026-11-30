@@ -28,9 +28,15 @@
 
   <ion-row >
     <ion-col >
-      <ion-button shape="round" color="danger" expand="block" (click)="openbarcode()" [disabled]="status.magie==true || status.generico==true">Scan</ion-button>
+      <ion-button shape="round" color="danger" expand="block" (click)="openbarcode()" [disabled]="isScanning() || status.magie === true || status.generico === true">Scan</ion-button>
     </ion-col>
   </ion-row>
+
+  <section [hidden]="!isWebScanning()" aria-label="Scansione codice QR">
+    <p>Inquadra il codice QR con la fotocamera.</p>
+    <video #webVideo autoplay muted playsinline aria-label="Anteprima della fotocamera"></video>
+    <ion-button expand="block" (click)="stopWebScan()">Annulla scansione</ion-button>
+  </section>
 
   @if (status.generico===true) {
     <app-oggetto></app-oggetto>

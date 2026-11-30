@@ -74,7 +74,7 @@
 
 
 
-@if (newoggetto.domanda != '') {
+@if (newoggetto.domanda !== '') {
   <ion-card>
     <ion-card-header>
       <ion-card-title>DOMANDA</ion-card-title>
@@ -85,14 +85,14 @@
     <ion-row>
       @if (flagno !== 1) {
         <ion-col class="alc">
-          <ion-button  color="danger" (click)="RispSI()" [disabled]="flagsi === 1">SI</ion-button>@if (flagsi === 1) {
+          <ion-button  color="danger" (click)="RispSI()" [disabled]="domandaInCorso() || flagsi === 1">SI</ion-button>@if (flagsi === 1) {
           <span class="selectable"> {{newoggetto.r1}}</span>
         }
       </ion-col>
     }
     @if (flagsi !== 1) {
       <ion-col class="alc">
-        <ion-button  color="primary" (click)="RispNO()" [disabled]="flagno === 1">NO</ion-button> @if (flagno === 1) {
+        <ion-button  color="primary" (click)="RispNO()" [disabled]="domandaInCorso() || flagno === 1">NO</ion-button> @if (flagno === 1) {
         <span class="selectable"> {{newoggetto.r2}}</span>
       }
     </ion-col>
@@ -121,20 +121,20 @@
   </ion-card>
 }
 
-@if (newoggetto.richiesta != '') {
+@if (newoggetto.richiesta !== '') {
   <ion-card>
     <ion-card-header>
       <ion-card-title> {{newoggetto.richiesta}}</ion-card-title>
     </ion-card-header>
     <ion-row>
       <ion-col class="alc" >
-        <ion-input placeholder="Risposta" [disabled]="rispok !== 0" [(ngModel)]="miarisposta"></ion-input>
+        <ion-input placeholder="Risposta" [disabled]="enigmaInCorso() || rispok !== 0" [(ngModel)]="miarisposta"></ion-input>
       </ion-col>
     </ion-row>
     <ion-row >
       @if (rispok === 0) {
         <ion-col class="alc">
-          <ion-button  color="primary" (click)="Risposta()" >Invia [{{NumRisposte}}/10]</ion-button>
+          <ion-button  color="primary" (click)="Risposta()" [disabled]="enigmaInCorso()">Invia [{{NumRisposte}}/10]</ion-button>
         </ion-col>
       }
     </ion-row>
@@ -158,10 +158,10 @@
   </ion-card>
 }
 
-@if ((newoggetto.domanda == '' && newoggetto.richiesta == '') || flagno === 1 || flagsi === 1 || rispok !== 0) {
+@if ((newoggetto.domanda === '' && newoggetto.richiesta === '') || flagno === 1 || flagsi === 1 || rispok !== 0) {
   <ion-row>
     <ion-col class="alc">
-      <ion-button color="primary" (click)="dismiss()">Chiudi</ion-button>
+      <ion-button color="primary" (click)="dismiss()" [disabled]="domandaInCorso() || enigmaInCorso()">Chiudi</ion-button>
     </ion-col>
   </ion-row>
 }

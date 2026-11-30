@@ -40,7 +40,7 @@ $minmiti = 0;
 $miti = 0 ;
 
 
-include ('../wsPHP/db.inc.php');
+require_once __DIR__ . '/../wsPHP/db.inc.php';
 
 if ($scan != "" && $IDutente != "") {
 
@@ -75,7 +75,7 @@ if ($scan != "" && $IDutente != "") {
     }
 
 
-    if ( $IDspecial == 16  ) {  /** professore **/
+    if ( $IDspecial == 16 || $xspecpg == 16 ) {  /** professore o studente con abilità **/
       $deltasan = $deltasan -1 ;
       if ($deltasan < 0 ) {
         $deltasan = 0 ;

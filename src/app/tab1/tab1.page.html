@@ -19,39 +19,30 @@
   <ion-grid>
 
     <ion-row>
-      <ion-col size="6" offset="1">
+      <ion-col>
         <ion-card>
-          <div style="text-align: center;">
-            <img src="https://www.roma-by-night.it/Castello/assets/{{user.URLimg}}" alt="{{user.NomePG}} {{user.CognomePG}}" style="max-width: 75%;">
-          </div>
           <ion-card-header>
             <ion-card-subtitle>Nome</ion-card-subtitle>
             <ion-card-title>{{user.NomePG}} {{user.CognomePG}}</ion-card-title>
+            <!--
             <ion-card-subtitle>Data di Nascita</ion-card-subtitle>
             <ion-card-title>{{user.gg}}/{{user.mm}}/{{user.aaaa}}</ion-card-title>
+            -->
           </ion-card-header>
-        </ion-card>
-        <!--<img [src]="img" > -->
-      </ion-col>
-      <ion-col size="4" offset="0">
-        <ion-grid padding=1>
-          <ion-row >
+
+          <ion-row>
             <ion-col>
               <ion-item>
                 <ion-label>San</ion-label>
                 <ion-badge >{{user.Sanita}}</ion-badge>
               </ion-item>
             </ion-col>
-          </ion-row>
-          <ion-row>
             <ion-col>
               <ion-item>
                 <ion-label>Miti</ion-label>
                 <ion-badge >{{user.Miti}}</ion-badge>
               </ion-item>
             </ion-col>
-          </ion-row>
-          <ion-row>
             <ion-col>
               <ion-item>
                 <ion-label>PF</ion-label>
@@ -59,8 +50,9 @@
               </ion-item>
             </ion-col>
           </ion-row>
-        </ion-grid>
+        </ion-card>
       </ion-col>
+
     </ion-row>
 
     <ion-row>

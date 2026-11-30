@@ -1,7 +1,8 @@
-import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit, signal } from '@angular/core';
 import { UserService } from '../user.service';
 import { Oggetto, Status, User } from '../global';
 import {
+  AlertController,
   IonButton,
   IonCard,
   IonCardContent,
@@ -10,6 +11,7 @@ import {
   IonCol,
   IonRow,
 } from '@ionic/angular';
+import { finalize } from 'rxjs';
 
 export class DescMagia  {
   public nome = '';
@@ -31,14 +33,19 @@ export class DescMagia  {
 export class MagiaComponent  implements OnInit {
 
   disabled = false ;
+  readonly lancioInCorso = signal(false);
+  public readonly userservice = inject(UserService);
+  public readonly oggetto = inject(Oggetto);
+  public readonly user = inject(User);
+  public readonly status = inject(Status);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
+  private readonly alertController = inject(AlertController);
 
   outputNome = '???????';
   outputDescrizione = '???????';
   outputSAN = '??';
 
   myMagia = new DescMagia();
-
-  constructor(public userservice: UserService, public oggetto: Oggetto, public user: User, public status: Status, private changeDetectorRef: ChangeDetectorRef) { }
 
   ngOnInit() {
     this.disabled = false;
@@ -67,34 +74,59 @@ export class MagiaComponent  implements OnInit {
   }
 
   lancia() {
+    if (this.disabled || this.lancioInCorso()) {
+      return;
+    }
+    this.lancioInCorso.set(true);
 
     this.outputNome = this.myMagia.nome;
     this.outputDescrizione = this.myMagia.descrizione;
     this.outputSAN = this.myMagia.deltasan.toString();
 
-    this.userservice.usamagia(this.oggetto.id).subscribe(
-      (resp) => {
+    this.userservice.usamagia(this.oggetto.id).pipe(
+      finalize(() => this.lancioInCorso.set(false)),
+    ).subscribe({
+      next: () => {
         this.outputNome = this.myMagia.nome;
         this.outputDescrizione = this.myMagia.descrizione;
         this.outputSAN = this.myMagia.deltasan.toString();
 
-        this.user.Sanita += this.myMagia.deltasan;
-
-        this.user.Miti += this.myMagia.deltamiti;
-        this.user.PF += this.myMagia.deltapf;
+        const maxPf = Number(this.user.IDspecial) === 9 || Number(this.user.xspecpg) === 9 ? 5 : 3;
+        this.user.Miti = Math.max(0, Math.min(10, Number(this.user.Miti) + this.myMagia.deltamiti));
+        this.user.Sanita = Math.min(
+          Math.max(0, Math.min(10, Number(this.user.Sanita) + this.myMagia.deltasan)),
+          10 - this.user.Miti,
+        );
+        this.user.PF = Math.max(0, Math.min(maxPf, Number(this.user.PF) + this.myMagia.deltapf));
 
         alert ('Magia Lanciata!');
         this.disabled = true;
         this.user.punteggiAggiornati.next();
         this.changeDetectorRef.markForCheck();
 
-      });
+      },
+      error: (error: unknown) => {
+        console.error('Errore durante il lancio della magia', error);
+        void this.mostraErroreLancio();
+      },
+    });
     
   }
   indietro(){
+    if (this.lancioInCorso()) {
+      return;
+    }
     this.status.magie = false ;
     this.status.generico = false;
     this.disabled=false;
   }
 
+  private async mostraErroreLancio(): Promise<void> {
+    const alert = await this.alertController.create({
+      header: 'Errore',
+      message: 'Impossibile confermare il lancio della magia. Verifica la connessione.',
+      buttons: ['OK'],
+    });
+    await alert.present();
+  }
 }
