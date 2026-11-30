@@ -53,7 +53,7 @@ if ($Scan != "" && $IDutente != "") {
       $res2=mysqli_fetch_array($Result2);
       if (mysqli_errno($db))  die ( mysqli_errno($db).": ".mysqli_error($db)."+". $MySql2 );
       $IDoggetto = $res2['IDoggetto'];
-      $$nome = $res2['nome'];
+      $nome = $res2['nome'];
 
 
       $MySql = " INSERT INTO logrisposte (IDutente, IDoggetto, Risposta) VALUES (?, ?, ?)";

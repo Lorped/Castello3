@@ -28,9 +28,16 @@
 
   <ion-row >
     <ion-col >
-      <ion-button shape="round" color="danger" expand="block" (click)="openbarcode()" [disabled]="isScanning() || status.magie === true || status.generico === true">Scan</ion-button>
+      <ion-button shape="round" color="danger" expand="block" (click)="openbarcode()" [disabled]="scannerState() !== 'ready' || isScanning() || status.magie === true || status.generico === true">Scan</ion-button>
     </ion-col>
   </ion-row>
+
+  @if (scannerState() === 'preparing') {
+    <p role="status">Preparazione dello scanner in corso...</p>
+  } @else if (scannerState() === 'error') {
+    <p role="status">Scanner non disponibile.</p>
+    <ion-button expand="block" (click)="initialstuff()">Riprova preparazione</ion-button>
+  }
 
   <section [hidden]="!isWebScanning()" aria-label="Scansione codice QR">
     <p>Inquadra il codice QR con la fotocamera.</p>

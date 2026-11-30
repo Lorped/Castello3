@@ -1,7 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectorRef, Component, ElementRef, inject, OnDestroy, signal, viewChild } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
-import { Barcode, BarcodeScanner } from '@capacitor-mlkit/barcode-scanning';
+import type { PluginListenerHandle } from '@capacitor/core';
+import { Barcode, BarcodeScanner, GoogleBarcodeScannerModuleInstallState } from '@capacitor-mlkit/barcode-scanning';
 import {
   AlertController,
   IonButton,
@@ -19,6 +20,9 @@ import jsQR from 'jsqr';
 import { Oggetto, Status, User } from '../global';
 import { OggettoComponent } from '../oggetto/oggetto.component';
 import { MagiaComponent } from '../magia/magia.component';
+
+const WEB_SCAN_INTERVAL_MS = 100;
+const WEB_SCAN_MAX_DIMENSION = 640;
 
 @Component({
   selector: 'app-tab2',
@@ -46,11 +50,14 @@ export class Tab2Page implements OnDestroy {
   private stream?: MediaStream;
   private frame?: number;
   private scanSession = 0;
+  private scannerInitialization = 0;
+  private moduleListener?: PluginListenerHandle;
+  private destroyed = false;
 
   readonly isScanning = signal(false);
   readonly isWebScanning = signal(false);
+  readonly scannerState = signal<'preparing' | 'ready' | 'error'>('ready');
   public barcodes: Barcode[] = [];
-  public isPermissionGranted = false;
   public readonly alertController = inject(AlertController);
   public readonly oggetto = inject(Oggetto);
   public readonly status = inject(Status);
@@ -63,23 +70,88 @@ export class Tab2Page implements OnDestroy {
   }
 
   async initialstuff(): Promise<void> {
+    if (this.destroyed || this.scannerState() === 'preparing') {
+      return;
+    }
+    const initialization = ++this.scannerInitialization;
+    this.scannerState.set('preparing');
     try {
       const granted = await this.requestPermissions();
+      if (this.destroyed || initialization !== this.scannerInitialization) {
+        return;
+      }
       if (!granted) {
+        this.scannerState.set('error');
         await this.presentAlert();
         return;
       }
 
       if (Capacitor.getPlatform() === 'android') {
         const { available } = await BarcodeScanner.isGoogleBarcodeScannerModuleAvailable();
+        if (this.destroyed || initialization !== this.scannerInitialization) {
+          return;
+        }
         if (!available) {
-          await BarcodeScanner.installGoogleBarcodeScannerModule();
+          const listener = await BarcodeScanner.addListener('googleBarcodeScannerModuleInstallProgress', ({ state }) => {
+            if (this.destroyed || initialization !== this.scannerInitialization || this.scannerState() !== 'preparing') {
+              return;
+            }
+            if (state === GoogleBarcodeScannerModuleInstallState.COMPLETED) {
+              this.scannerState.set('ready');
+              this.removeModuleListener();
+            } else if (state === GoogleBarcodeScannerModuleInstallState.FAILED ||
+                       state === GoogleBarcodeScannerModuleInstallState.CANCELED) {
+              this.scannerState.set('error');
+              this.removeModuleListener();
+              console.error('Installazione del modulo scanner non riuscita', state);
+              void this.presentAlert('Impossibile installare lo scanner. Verifica la connessione e riprova.');
+            }
+          });
+          if (this.destroyed || initialization !== this.scannerInitialization || this.scannerState() !== 'preparing') {
+            await listener.remove();
+            return;
+          }
+          this.moduleListener = listener;
+          try {
+            await BarcodeScanner.installGoogleBarcodeScannerModule();
+          } catch (error: unknown) {
+            if (this.destroyed || initialization !== this.scannerInitialization || this.scannerState() !== 'preparing') {
+              return;
+            }
+            const result = await BarcodeScanner.isGoogleBarcodeScannerModuleAvailable();
+            if (this.destroyed || initialization !== this.scannerInitialization || this.scannerState() !== 'preparing') {
+              return;
+            }
+            if (!result.available) {
+              throw error;
+            }
+            this.scannerState.set('ready');
+            this.removeModuleListener();
+          }
+          return;
         }
       }
-      this.changeDetectorRef.markForCheck();
+      if (!this.destroyed && initialization === this.scannerInitialization) {
+        this.scannerState.set('ready');
+      }
     } catch (error) {
+      if (this.destroyed || initialization !== this.scannerInitialization) {
+        return;
+      }
+      this.removeModuleListener();
+      this.scannerState.set('error');
       console.error('Errore durante l’inizializzazione dello scanner', error);
       await this.presentAlert('Impossibile inizializzare lo scanner.');
+    }
+  }
+
+  private removeModuleListener(): void {
+    const listener = this.moduleListener;
+    this.moduleListener = undefined;
+    if (listener) {
+      void listener.remove().catch((error: unknown) => {
+        console.error('Impossibile rimuovere il listener dello scanner', error);
+      });
     }
   }
 
@@ -98,7 +170,7 @@ export class Tab2Page implements OnDestroy {
   }
 
   async openbarcode(): Promise<void> {
-    if (this.isScanning()) {
+    if (this.isScanning() || this.scannerState() !== 'ready') {
       return;
     }
 
@@ -133,7 +205,11 @@ export class Tab2Page implements OnDestroy {
         throw new Error('La fotocamera richiede un browser compatibile e una connessione HTTPS.');
       }
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
+        video: {
+          facingMode: 'environment',
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
         audio: false,
       });
       if (session !== this.scanSession) {
@@ -156,14 +232,22 @@ export class Tab2Page implements OnDestroy {
         throw new Error('Impossibile leggere le immagini della fotocamera.');
       }
 
-      const scanFrame = () => {
+      let lastScanTime: number | undefined;
+      const scanFrame = (timestamp: number) => {
         if (session !== this.scanSession) {
           return;
         }
         try {
-          if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth && video.videoHeight) {
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
+          if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth && video.videoHeight &&
+              (lastScanTime === undefined || timestamp - lastScanTime >= WEB_SCAN_INTERVAL_MS)) {
+            lastScanTime = timestamp;
+            const scale = Math.min(1, WEB_SCAN_MAX_DIMENSION / Math.max(video.videoWidth, video.videoHeight));
+            const width = Math.max(1, Math.round(video.videoWidth * scale));
+            const height = Math.max(1, Math.round(video.videoHeight * scale));
+            if (canvas.width !== width || canvas.height !== height) {
+              canvas.width = width;
+              canvas.height = height;
+            }
             context.drawImage(video, 0, 0, canvas.width, canvas.height);
             const image = context.getImageData(0, 0, canvas.width, canvas.height);
             const result = jsQR(image.data, image.width, image.height);
@@ -216,6 +300,8 @@ export class Tab2Page implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
+    this.removeModuleListener();
     this.stopWebScan();
   }
 
