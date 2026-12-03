@@ -74,6 +74,7 @@ if ( $IDutente != "" && $scan !=""  ) {
   $descrizione2 = '' ;   //SPECIAL
   $descrizione3 = '' ;   //IDBP
   $descrizione4 = '' ;   //PAIRED
+  $descrizione5 = '' ;   //GRUPPO COMPLETATO
 
   $domanda = ''; //DOMANDA
   $r1 = ''; //RISPOSTA SI
@@ -232,6 +233,48 @@ if ( $IDutente != "" && $scan !=""  ) {
 
     }
 
+    try {
+      $MySqlGroups = "SELECT g.IDgruppo, g.nomegruppo, g.pdescrizione,
+          COUNT(m.IDoggetto) AS totale,
+          SUM(CASE WHEN EXISTS (
+            SELECT 1 FROM logscan AS ls
+            WHERE ls.IDutente = ? AND ls.IDoggetto = m.IDoggetto
+          ) THEN 1 ELSE 0 END) AS scansionati
+        FROM gruppi_oggetti AS g
+        INNER JOIN gruppi_oggetti_membri AS m ON m.IDgruppo = g.IDgruppo
+        WHERE EXISTS (
+          SELECT 1 FROM gruppi_oggetti_membri AS current_member
+          WHERE current_member.IDgruppo = g.IDgruppo AND current_member.IDoggetto = ?
+        )
+        GROUP BY g.IDgruppo, g.nomegruppo, g.pdescrizione";
+      $ResultGroups = query_parametrizzata($db, $MySqlGroups, [$IDutente, $IDoggetto]);
+
+      while ($group = mysqli_fetch_array($ResultGroups, MYSQLI_ASSOC)) {
+        if ((int)$group['totale'] < 2 || (int)$group['scansionati'] !== (int)$group['totale']) {
+          continue;
+        }
+
+        $MySqlCompletion = "INSERT IGNORE INTO loggruppi_oggetti (IDgruppo, IDutente) VALUES (?, ?)";
+        query_parametrizzata(
+          $db,
+          $MySqlCompletion,
+          [(int)$group['IDgruppo'], (int)$IDutente]
+        );
+
+        if (mysqli_affected_rows($db) === 1) {
+          if ($descrizione5 !== '') {
+            $descrizione5 .= "\n\n";
+          }
+          $descrizione5 .= 'Gruppo completato: ' . $group['nomegruppo'] . "\n" . $group['pdescrizione'];
+        }
+      }
+    } catch (Throwable $error) {
+      error_log('Verifica completamento gruppi fallita: ' . $error->getMessage());
+      http_response_code(500);
+      echo json_encode(['errore' => 'Impossibile verificare il completamento dei gruppi.'], JSON_UNESCAPED_UNICODE);
+      exit;
+    }
+
     $MySql9 = "SELECT * FROM personaggi  WHERE IDutente=?" ;
     $Result9 = query_parametrizzata($db, $MySql9, [$IDutente]);
     $res9 = mysqli_fetch_array($Result9);
@@ -268,6 +311,7 @@ if ( $IDutente != "" && $scan !=""  ) {
       "descrizione2" => $descrizione2 ,
       "descrizione3" => $descrizione3 ,
       "descrizione4" => $descrizione4 ,
+      "descrizione5" => $descrizione5 ,
       "deltasan" => $deltasan ,
       "deltamiti" => $deltamiti ,
       "deltapf" => $deltapf,
@@ -300,6 +344,7 @@ if ( $IDutente != "" && $scan !=""  ) {
       "descrizione2" => '' ,
       "descrizione3" => '' ,
       "descrizione4" => '' ,
+      "descrizione5" => '' ,
       "deltasan" => 0 ,
       "deltamiti" => 0 ,
       "deltapf" => 0,

@@ -82,6 +82,7 @@ export class DescOggetto {
     public descrizione2 = ''; //SPECIAL
     public descrizione3 = ''; //IDBP
     public descrizione4 = ''; //PAIRED
+    public descrizione5 = ''; //GRUPPO COMPLETATO
     public deltasan = 0 ;
     public deltamiti = 0;
     public deltapf = 0;
