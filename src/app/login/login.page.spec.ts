@@ -28,6 +28,7 @@ describe('LoginPage', () => {
   const navigate = vi.fn().mockResolvedValue(true);
 
   beforeEach(async () => {
+    sessionStorage.clear();
     login.mockReset();
     registerPush.mockClear();
     removeKeyboardListener.mockClear();
@@ -59,6 +60,8 @@ describe('LoginPage', () => {
     fixture.detectChanges();
   });
 
+  afterEach(() => sessionStorage.clear());
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });
@@ -78,6 +81,7 @@ describe('LoginPage', () => {
 
     expect(registerPush).toHaveBeenCalledOnce();
     expect(registerPush).toHaveBeenCalledWith(42);
+    expect(JSON.parse(sessionStorage.getItem('castello-sessione') ?? '{}').IDutente).toBe(42);
   });
 
   it('should remove keyboard listeners when destroyed', async () => {

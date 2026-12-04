@@ -119,6 +119,7 @@ export class Tab1Page implements OnInit {
         this.user.Sanita = Number(data.Sanita);
         this.user.Miti = Number(data.Miti);
         this.user.PF = Number(data.PF);
+        this.user.punteggiAggiornati.next();
         this.changeDetectorRef.markForCheck();
       }
     );

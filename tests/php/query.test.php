@@ -7,7 +7,7 @@ if (extension_loaded('mysqli')) {
 
 if (!extension_loaded('mysqli')) {
     function mysqli_prepare($db, $sql) {
-        $db->statement = (object) ['sql' => $sql, 'values' => [], 'closed' => false, 'fail' => $db->fail ?? false];
+        $db->statement = (object) ['sql' => $sql, 'values' => [], 'closed' => false, 'fail' => $db->fail ?? false, 'affectedRows' => $db->affectedRows ?? 0];
         return $db->statement;
     }
 
@@ -27,6 +27,13 @@ if (!extension_loaded('mysqli')) {
 
     function mysqli_stmt_get_result($stmt) {
         return ['row'];
+    }
+
+    function mysqli_stmt_affected_rows($stmt) {
+        if ($stmt->closed) {
+            throw new RuntimeException('Statement gia chiuso');
+        }
+        return $stmt->affectedRows ?? 0;
     }
 
     function mysqli_stmt_close($stmt) {
@@ -64,6 +71,14 @@ verifica($db->statement->closed, 'Statement SELECT non chiuso');
 $result = query_parametrizzata($db, 'UPDATE utenti SET email = ? WHERE IDutente = ?', [$payload, '123']);
 verifica($result === true && $db->statement->closed, 'Statement UPDATE non completato');
 verifica($db->statement->values === [$payload, '123'], 'Parametri UPDATE non associati');
+
+$righeModificate = null;
+$db->affectedRows = 1;
+query_parametrizzata($db, 'INSERT IGNORE INTO loggruppi_oggetti VALUES (?, ?)', ['1', '123'], $righeModificate);
+verifica($righeModificate === 1 && $db->statement->closed, 'Inserimento non rilevato prima della chiusura');
+$db->affectedRows = 0;
+query_parametrizzata($db, 'INSERT IGNORE INTO loggruppi_oggetti VALUES (?, ?)', ['1', '123'], $righeModificate);
+verifica($righeModificate === 0 && $db->statement->closed, 'Righe modificate non rilevate prima della chiusura');
 
 $db->fail = true;
 try {

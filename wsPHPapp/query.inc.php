@@ -10,7 +10,7 @@ function parametro_get($nome, $soloNumeri = false) {
     return $valore;
 }
 
-function query_parametrizzata($db, $sql, array $parametri) {
+function query_parametrizzata($db, $sql, array $parametri, &$righeModificate = null) {
     $stmt = mysqli_prepare($db, $sql);
     if ($stmt === false) {
         error_log('Preparazione query fallita: ' . mysqli_error($db));
@@ -33,6 +33,9 @@ function query_parametrizzata($db, $sql, array $parametri) {
                 throw new RuntimeException('Errore database');
             }
             return $result;
+        }
+        if (func_num_args() >= 4) {
+            $righeModificate = mysqli_stmt_affected_rows($stmt);
         }
         return true;
     } finally {

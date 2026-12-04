@@ -8,6 +8,7 @@ import { Tab1Page } from './tab1.page';
 import { Oggetto, Status, User } from '../global';
 import { UserService } from '../user.service';
 import { PushNotificationService } from '../push-notification.service';
+import { SessionService } from '../session.service';
 
 describe('Tab1Page', () => {
   let component: Tab1Page;
@@ -55,9 +56,11 @@ describe('Tab1Page', () => {
     const navigate = vi.spyOn(TestBed.inject(NavController), 'navigateRoot').mockResolvedValue(true);
     const scores = user.punteggiAggiornati;
     const session = user.sessioneTerminata;
+    const savedSession = TestBed.inject(SessionService);
     const scoresChanged = vi.fn();
     scores.subscribe(scoresChanged);
     Object.assign(user, { IDutente: 42, NomePG: 'Personaggio', PF: 1, registrationID: 'token' });
+    savedSession.save();
     oggetto.id = 'object';
     status.magie = true;
     status.generico = true;
@@ -72,6 +75,7 @@ describe('Tab1Page', () => {
     expect(status.magie).toBe(false);
     expect(status.generico).toBe(false);
     expect(push.clearSession).toHaveBeenCalledOnce();
+    expect(sessionStorage.getItem('castello-sessione')).toBeNull();
     expect(navigate).toHaveBeenCalledWith('/login', { replaceUrl: true });
     expect(localStorage.getItem('castellouserid')).toBe('remembered');
     expect(localStorage.getItem('castellopassword')).toBe('remembered-password');

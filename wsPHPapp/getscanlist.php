@@ -117,6 +117,15 @@ while ($res=mysqli_fetch_array($Result,MYSQLI_ASSOC) ){
 	$out2[] = $res;
 }
 
+
+$MySql="SELECT concat('Gruppo Completato: ',nomegruppo) as nome , DATE_FORMAT( data , '%H:%i - %d %b %Y') AS datascan, UNIX_TIMESTAMP(data) AS timestamp , pdescrizione as descrizione from loggruppi_oggetti
+	left join gruppi_oggetti on gruppi_oggetti.IDgruppo = loggruppi_oggetti.IDgruppo
+	WHERE IDutente = ?";
+$Result=query_parametrizzata($db, $MySql, [$IDutente]);
+while ($res=mysqli_fetch_array($Result,MYSQLI_ASSOC) ){
+	$out2[] = $res;
+}
+
 $out3 = [];
 $MySql="SELECT DATE_FORMAT( data , '%H:%i - %d %b %Y') AS data, UNIX_TIMESTAMP(data) AS timestamp , testo , url from messaggi
 	WHERE destinatario = ? order by data desc";

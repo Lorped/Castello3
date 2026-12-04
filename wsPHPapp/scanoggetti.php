@@ -258,14 +258,18 @@ if ( $IDutente != "" && $scan !=""  ) {
         query_parametrizzata(
           $db,
           $MySqlCompletion,
-          [(int)$group['IDgruppo'], (int)$IDutente]
+          [(int)$group['IDgruppo'], (int)$IDutente],
+          $righeInserite
         );
 
-        if (mysqli_affected_rows($db) === 1) {
+        if ($righeInserite === 1) {
           if ($descrizione5 !== '') {
             $descrizione5 .= "\n\n";
           }
           $descrizione5 .= 'Gruppo completato: ' . $group['nomegruppo'] . "\n" . $group['pdescrizione'];
+
+          $testo = "Ha completato il gruppo " . $group['nomegruppo'] ;
+          user2master ( $IDutente , $testo, $db );
         }
       }
     } catch (Throwable $error) {

@@ -5,6 +5,7 @@ import { provideIonicAngular } from '@ionic/angular';
 
 import { AppComponent } from './app.component';
 import { PwaUpdateService } from './pwa-update.service';
+import { User } from './global';
 
 describe('AppComponent', () => {
 
@@ -14,6 +15,7 @@ describe('AppComponent', () => {
       providers: [
         provideIonicAngular(),
         provideRouter([]),
+        User,
         {
           provide: PwaUpdateService,
           useValue: { start: vi.fn() },
@@ -27,6 +29,17 @@ describe('AppComponent', () => {
     const fixture = TestBed.createComponent(AppComponent);
     const app = fixture.componentInstance;
     expect(app).toBeTruthy();
+  });
+
+  it('restores the saved user when the application starts', () => {
+    sessionStorage.setItem('castello-sessione', JSON.stringify({ IDutente: 42, NomePG: 'Personaggio' }));
+    try {
+      TestBed.createComponent(AppComponent);
+      expect(TestBed.inject(User).IDutente).toBe(42);
+      expect(TestBed.inject(User).NomePG).toBe('Personaggio');
+    } finally {
+      sessionStorage.removeItem('castello-sessione');
+    }
   });
 
 });

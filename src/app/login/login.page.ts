@@ -6,6 +6,7 @@ import { FormControl, FormGroup, Validators, FormsModule, ReactiveFormsModule } 
 import { Status, User } from '../global';
 import { Router } from '@angular/router';
 import { PushNotificationService } from '../push-notification.service';
+import { SessionService } from '../session.service';
 import {
   IonButton,
   IonCheckbox,
@@ -47,6 +48,7 @@ export class LoginPage implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly status = inject(Status);
   private readonly pushNotificationService = inject(PushNotificationService);
+  private readonly session = inject(SessionService);
   private readonly content = viewChild.required(IonContent, { read: ElementRef });
   private keyboardListeners: Promise<PluginListenerHandle>[] = [];
 
@@ -132,6 +134,7 @@ export class LoginPage implements OnInit, OnDestroy {
         this.user.registrationID = resp.user.registrationID;
         this.user.xbonus = resp.user.xbonus;
         this.user.xspecpg = resp.user.xspecpg;
+        this.session.save();
         
 
         //console.log("user: ", this.user);

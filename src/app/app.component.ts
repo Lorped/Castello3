@@ -8,6 +8,7 @@ import {
   readerOutline,
 } from 'ionicons/icons';
 import { PwaUpdateService } from './pwa-update.service';
+import { SessionService } from './session.service';
 
 addIcons({
   'person-outline': personOutline,
@@ -24,6 +25,7 @@ addIcons({
 })
 export class AppComponent {
   constructor() {
+    inject(SessionService);
     inject(PwaUpdateService).start();
   }
 }
