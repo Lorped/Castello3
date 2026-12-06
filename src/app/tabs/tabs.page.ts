@@ -15,6 +15,6 @@ import {
 })
 export class TabsPage {
 
-  constructor() {}
+  
 
 }
